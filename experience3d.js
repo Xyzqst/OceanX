@@ -1050,23 +1050,35 @@ domCanvas.addEventListener("pointermove", (e) => {
 const releasePointer = () => (state.pointerDown = false);
 domCanvas.addEventListener("pointerup", releasePointer);
 domCanvas.addEventListener("pointercancel", releasePointer);
-window.addEventListener("keydown", (e) => (state.keys[e.code] = true));
-window.addEventListener("keyup", (e) => (state.keys[e.code] = false));
+window.addEventListener("keydown", (e) => {
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+    e.preventDefault();
+  }
+  state.keys[e.code] = true;
+});
+window.addEventListener("keyup", (e) => {
+  if (e.code === "Space") e.preventDefault();
+  state.keys[e.code] = false;
+});
 
 startBtn.addEventListener("click", () => {
+  startBtn.blur();
   audio.init();
   audio.playHeartbeat(0.9);
   startJourney();
 });
 restartTopBtn.addEventListener("click", () => {
+  restartTopBtn.blur();
   audio.init();
   startJourney();
 });
 replayBtn.addEventListener("click", () => {
+  replayBtn.blur();
   audio.init();
   startJourney();
 });
 leaveLightBtn.addEventListener("click", () => {
+  leaveLightBtn.blur();
   audio.init();
   audio.playLightStar();
   state.lightsAdded += 1;
@@ -1560,7 +1572,7 @@ function updateGameplay(dt) {
       showGrowthBanner(
         "GROWN TO ADULT",
         "SCALES EMERGED",
-        "Your shell heals and 36 pale foot scales bloom. Now fold your scaled foot over your opening to block predators!",
+        "Hold to fold your scales over your shell.",
         true
       );
     }
@@ -1595,12 +1607,8 @@ function updateGameplay(dt) {
       state.shieldEnergy = 1;
       state.shieldBrokenTimer = 0;
       lifeFormPill.textContent = "ADULT • WHITE SCALES";
-      setNarrative(
-        "ADULT DEFENSE • 5 ATTACKS",
-        "No more hiding—fold your scaled foot over your opening!",
-        "Time your press & hold (or Space) right before impact. Holding too long breaks your guard!"
-      );
-      setPrompt("Time your HOLD right before each predator hits!", true);
+      setNarrative("ADULT DEFENSE", "Hold to block with your scales.", "Don't hold too long—your guard breaks.");
+      setPrompt("Time your HOLD before impact", true);
     }
     return;
   }
@@ -1629,12 +1637,8 @@ function updateGameplay(dt) {
       state.phaseTime = 0;
       state.shield = 0;
       lifeFormPill.textContent = "CHEMISTRY • FORGE IRON";
-      setNarrative(
-        "THE 300°C IRON-RICH VENT",
-        "Now forge your white scales into gleaming black iron.",
-        "Chase the shifting feeding spot—or push greedily closer to the fiery 300°C eruption to darken 2.5× faster!"
-      );
-      setPrompt("Closer to the fiery vent = faster black armour, hotter water!", true);
+      setNarrative("FORGE IRON ARMOUR", "Closer to the 300°C vent = faster.", "Push your luck, or play it safe.");
+      setPrompt("Closer = faster black armour, hotter!", true);
       return;
     }
 
@@ -1697,15 +1701,15 @@ function updateGameplay(dt) {
       state.plumeSurgeActive = true;
       state.chemPredTimer = 0;
       audio.playWarningPulse();
-      setNarrative("300°C PLUME SURGE!", "The fiery eruption swings straight toward you!", "Scramble back before you're half-cooked!");
-      setPrompt("SCRAMBLE BACK! Superheated plume surging!", true);
+      setNarrative("300°C SURGE!", "Flame aiming at you!", "Scramble back!");
+      setPrompt("MOVE BACK!", true);
     }
     if (state.plumeSurgeActive) {
       state.chemPredTimer += dt;
       state.camShake = Math.max(state.camShake, 0.28);
       if (state.chemPredTimer > 3.4) {
         state.plumeSurgeActive = false;
-        setNarrative("SURGE PASSED", "You survived the sulfide pulse—another patch of scales turns black.", "Move back in to keep forging your iron armour.");
+        setNarrative("SURGE PASSED", "Scales darkened.", "Return to the vent.");
       }
     }
 
@@ -1718,7 +1722,7 @@ function updateGameplay(dt) {
       spawn3DBurst(new THREE.Vector3(VENT_POS.x, 4.8, VENT_POS.z), 0xff8a3c, 32, 8);
       chimneyTop.rotation.z = -0.18;
       pickNextFeedSpot();
-      setNarrative("CHIMNEY TREMOR!", "Rock cracks off the black smoker—the warm spot shifts!", "Follow the golden arrow to the new feeding patch around the vent!");
+      setNarrative("CHIMNEY TREMOR!", "The feeding spot shifted.", "Follow the golden arrow.");
     }
 
     // Surprise predator lunge during Chemistry at 50% & 82% blackness!
@@ -1803,11 +1807,7 @@ function updateGameplay(dt) {
       lifeFormPill.textContent = "FULLY ARMOURED";
       audio.playArmorClang();
       audio.setAtmosphere("quiet");
-      setNarrative(
-        "YOU NEARLY DIED BUILDING THIS",
-        "You didn't earn this armour.",
-        "Your species evolved it over an extremely long time. Every snail at this vent is born ready to grow it."
-      );
+      setNarrative("THE REVEAL", "You didn't earn this armour.", "Your species evolved it over millions of years.");
       setPrompt("", false);
     }
     return;
@@ -1823,11 +1823,7 @@ function updateGameplay(dt) {
     stageProgressFill.style.width = `${78 + clamp(state.phaseTime / 12, 0, 1) * 10}%`;
 
     if (state.phaseTime > 5.8 && state.phaseTime < 5.95) {
-      setNarrative(
-        "AN INVISIBLE GLOBAL ENGINE",
-        "Dark-ocean microbes quietly sustain Earth.",
-        "From vent plumes where SUP05 bacteria drift over 1 km, to the Red Sea where dark microbes drive ~34% of carbon fixation."
-      );
+      setNarrative("MICROBIAL WORLDS", "Dark microbes power the ocean.", "~34% of Red Sea carbon fixation happens in the dark.");
     }
     if (state.phaseTime > 12.0) {
       state.phase = "threat";
@@ -1838,12 +1834,8 @@ function updateGameplay(dt) {
       lifeFormPill.textContent = "DEEP-SEA MINING";
       audio.setAtmosphere("threat");
       audio.playWarningPulse();
-      setNarrative(
-        "HUMAN INTERFERENCE • DEEP-SEA MINING",
-        "Blinding floodlights pierce the pitch-black ocean.",
-        "A deep-sea mining machine descends from a ship above—targeting the iron and metals inside your hydrothermal vent."
-      );
-      setPrompt("Watch above — a mining machine is descending onto your vent", true);
+      setNarrative("DEEP-SEA MINING", "Mining floodlights pierce the dark.", "A seafloor machine descends for vent metals.");
+      setPrompt("Look above your vent", true);
     }
     return;
   }
@@ -1885,24 +1877,16 @@ function updateGameplay(dt) {
     if (state.phaseTime > 6.5 && state.threatStep === 0) {
       state.threatStep = 1;
       audio.playWarningPulse();
-      setNarrative(
-        "SEAFLOOR SULFIDE MINING",
-        "Spinning cutter drums grind the vent chimney down.",
-        "The 300°C hydrothermal plume chokes out. You can still hold your iron scales—watch what happens to the sulfur flow."
-      );
-      setPrompt("Try folding your iron scales as the vent shuts down", true);
+      setNarrative("MINING THE VENT", "Cutter drums grind the chimney.", "The sulfur plume chokes out.");
+      setPrompt("Try holding your iron scales", true);
     } else if (state.phaseTime > 13.5 && state.threatStep === 1) {
       state.threatStep = 2;
-      setNarrative(
-        "THE VENT GOES COLD",
-        "Your iron armour doesn't crack. But the sulfur is gone.",
-        "Without vent chemicals, the bacteria inside your throat gland slowly dim in the dark."
-      );
+      setNarrative("VENT SHUT DOWN", "Your armour holds. The sulfur stops.", "Your throat-gland microbes dim.");
       setPrompt("", false);
     } else if (state.phaseTime > 20.0 && state.threatStep === 2) {
       state.threatStep = 3;
       audio.setAtmosphere("quiet");
-      setNarrative("", "The armour that stops crabs can't protect against losing a home.", "");
+      setNarrative("", "Armour stops crabs—not losing a home.", "");
     } else if (state.phaseTime > 26.5) {
       state.mode = "ending";
       scene.fog.density = 0.021;
