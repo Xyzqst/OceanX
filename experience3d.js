@@ -743,17 +743,71 @@ const crab1 = buildCrabMesh();
 const crab2 = buildCrabMesh();
 const venom1 = buildVenomMesh();
 
-// Deep-Sea Mining Collector
+// --- UNMISTAKABLE 3D DEEP-SEA MINING MACHINE (Floodlights + Spinning Cutter Drums + Hazard Beacons + Tether) ---
 const miningGroup = new THREE.Group();
 miningGroup.visible = false;
 scene.add(miningGroup);
-miningGroup.add(new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.6, 5.2), new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.7, metalness: 0.65 })));
-const beamMat = new THREE.MeshBasicMaterial({ color: 0x99d6ff, transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false });
-for (const bx of [-2.1, 2.1]) {
-  const beam = new THREE.Mesh(new THREE.ConeGeometry(3.2, 12, 18, 1, true), beamMat);
-  beam.position.set(bx, -6.5, 0.5);
+
+// Industrial steel & hazard-yellow hull so it is clearly visible in the dark!
+const minerSteelMat = new THREE.MeshStandardMaterial({ color: 0x3b4554, roughness: 0.48, metalness: 0.72 });
+const minerYellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.42, metalness: 0.35 });
+const minerHull = new THREE.Mesh(new THREE.BoxGeometry(7.6, 2.5, 5.0), minerSteelMat);
+miningGroup.add(minerHull);
+
+const hazardBand = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.55, 5.2), minerYellowMat);
+hazardBand.position.y = -0.35;
+miningGroup.add(hazardBand);
+
+// Heavy umbilical tether cable rising up toward the surface ship
+const tether = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 28, 8), minerSteelMat);
+tether.position.y = 15.2;
+miningGroup.add(tether);
+
+// Twin spinning cutter drums underneath the collector
+const cutterDrumMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.85, flatShading: true });
+const cutterDrumL = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 3.2, 10), cutterDrumMat);
+cutterDrumL.rotation.z = Math.PI / 2;
+cutterDrumL.position.set(-1.9, -1.75, 0.4);
+miningGroup.add(cutterDrumL);
+
+const cutterDrumR = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 3.2, 10), cutterDrumMat);
+cutterDrumR.rotation.z = Math.PI / 2;
+cutterDrumR.position.set(1.9, -1.75, 0.4);
+miningGroup.add(cutterDrumR);
+
+// Bright flashing amber warning beacons on top corners
+const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff9f1c });
+const minerBeacons = [];
+for (const bx of [-3.3, 3.3]) {
+  const bc = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), beaconMat);
+  bc.position.set(bx, 1.5, 2.1);
+  miningGroup.add(bc);
+  minerBeacons.push(bc);
+}
+
+// High-intensity white-blue floodlight lenses + visible light cones + real PointLight illuminating the vent!
+const lampLensMat = new THREE.MeshBasicMaterial({ color: 0xe6f7ff });
+const beamMat = new THREE.MeshBasicMaterial({
+  color: 0xbce8ff,
+  transparent: true,
+  opacity: 0.24,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+for (const bx of [-2.3, 2.3]) {
+  const lens = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 10), lampLensMat);
+  lens.position.set(bx, -1.2, 2.2);
+  miningGroup.add(lens);
+
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(4.2, 14, 20, 1, true), beamMat);
+  beam.position.set(bx, -7.8, 1.2);
   miningGroup.add(beam);
 }
+
+const minerFloodLight = new THREE.PointLight(0xcfefff, 18, 34, 1.25);
+minerFloodLight.position.set(0, -3.5, 1.5);
+miningGroup.add(minerFloodLight);
 
 const sparkSprites = [];
 function spawn3DBurst(origin, colorHex = 0xffd67a, count = 20, speed = 6) {
@@ -1777,51 +1831,78 @@ function updateGameplay(dt) {
       state.phaseTime = 0;
       state.threatStep = 0;
       miningGroup.visible = true;
-      miningGroup.position.set(VENT_POS.x, 16, VENT_POS.z + 1);
+      miningGroup.position.set(VENT_POS.x, 19, VENT_POS.z + 1.2);
       lifeFormPill.textContent = "DEEP-SEA MINING";
       audio.setAtmosphere("threat");
       audio.playWarningPulse();
       setNarrative(
-        "THE THREAT • DEEP-SEA MINING",
-        "A mining machine descends onto your vent.",
-        "Hold your iron scales if you want to try—watch what happens to the sulfur flow."
+        "HUMAN INTERFERENCE • DEEP-SEA MINING",
+        "Blinding floodlights pierce the pitch-black ocean.",
+        "A deep-sea mining machine descends from a ship above—targeting the iron and metals inside your hydrothermal vent."
       );
-      setPrompt("Try folding your iron scales as the vent shuts down", true);
+      setPrompt("Watch above — a mining machine is descending onto your vent", true);
     }
     return;
   }
 
-  // ========== 7) THE THREAT (~15s) -> MEANINGFUL END SCREEN ==========
+  // ========== 7) THE THREAT (~26.5s, CLEAR & UNHURRIED) -> MEANINGFUL END SCREEN ==========
   if (state.phase === "threat") {
     const shielding = isShieldHeld();
     state.shield = lerp(state.shield, shielding ? 1 : 0, Math.min(1, dt * 6));
     if (!shielding) moveSnail(dt, 2.0);
 
-    const t = clamp(state.phaseTime / 9.5, 0, 1);
-    miningGroup.position.y = lerp(16, 7.0, t);
-    state.ventPower = clamp(1 - (state.phaseTime - 1.2) / 7.5, 0, 1);
-    state.symbiosis = lerp(state.symbiosis, state.ventPower * 0.85, dt * 1.1);
+    // Machine steadily descends over 13s, cutter drums spin, amber warning beacons flash!
+    const descendT = clamp(state.phaseTime / 13.5, 0, 1);
+    miningGroup.position.y = lerp(19.0, 6.8, descendT);
+    cutterDrumL.rotation.x += dt * 7.5;
+    cutterDrumR.rotation.x -= dt * 7.5;
+
+    const beaconPulse = Math.sin(state.totalTime * 10) > 0 ? 1.0 : 0.25;
+    beaconMat.color.setRGB(beaconPulse, 0.62 * beaconPulse, 0.1 * beaconPulse);
+
+    // Once drums near the chimney (t > 6.5s), sparks fly and the vent plume chokes out!
+    if (state.phaseTime > 6.5 && state.phaseTime < 15.5 && Math.random() < dt * 4.5) {
+      spawn3DBurst(new THREE.Vector3(VENT_POS.x + (Math.random() - 0.5) * 2.2, 5.2, VENT_POS.z), 0xffb347, 6, 5);
+      state.camShake = Math.max(state.camShake, 0.22);
+    }
+
+    state.ventPower = clamp(1 - (state.phaseTime - 6.5) / 10.5, 0, 1);
+    state.symbiosis = lerp(state.symbiosis, state.ventPower * 0.85, dt * 0.9);
     state.isFeeding = state.ventPower > 0.25;
-    scene.fog.density = lerp(0.029, 0.085, t);
+    scene.fog.density = lerp(0.021, 0.056, descendT);
 
     updateBioHud(
       "Throat-Gland Microbes",
-      state.ventPower > 0.25 ? "VENT FAILING" : "NO SULFUR FUEL",
+      state.ventPower > 0.45 ? "VENT UNDER ATTACK" : state.ventPower > 0.15 ? "VENT FAILING" : "NO SULFUR FUEL",
       state.symbiosis,
-      "Your iron armour doesn't crack—but the vent goes cold",
+      state.ventPower > 0.2 ? "Mining drums are destroying your vent chimney" : "Your iron armour holds—but the vent is dead",
       "#f87171"
     );
 
-    if (state.phaseTime > 5.0 && state.threatStep === 0) {
+    if (state.phaseTime > 6.5 && state.threatStep === 0) {
       state.threatStep = 1;
-      setNarrative("THE VENT SHUTS DOWN", "Your armour doesn't crack. But the sulfur stops.", "Inside your throat gland, your microbes dim in the dark.");
-      setPrompt("", false);
-    } else if (state.phaseTime > 10.2 && state.threatStep === 1) {
+      audio.playWarningPulse();
+      setNarrative(
+        "SEAFLOOR SULFIDE MINING",
+        "Spinning cutter drums grind the vent chimney down.",
+        "The 300°C hydrothermal plume chokes out. You can still hold your iron scales—watch what happens to the sulfur flow."
+      );
+      setPrompt("Try folding your iron scales as the vent shuts down", true);
+    } else if (state.phaseTime > 13.5 && state.threatStep === 1) {
       state.threatStep = 2;
+      setNarrative(
+        "THE VENT GOES COLD",
+        "Your iron armour doesn't crack. But the sulfur is gone.",
+        "Without vent chemicals, the bacteria inside your throat gland slowly dim in the dark."
+      );
+      setPrompt("", false);
+    } else if (state.phaseTime > 20.0 && state.threatStep === 2) {
+      state.threatStep = 3;
+      audio.setAtmosphere("quiet");
       setNarrative("", "The armour that stops crabs can't protect against losing a home.", "");
-    } else if (state.phaseTime > 15.5) {
+    } else if (state.phaseTime > 26.5) {
       state.mode = "ending";
-      scene.fog.density = 0.029;
+      scene.fog.density = 0.021;
       hudTop.classList.remove("is-visible");
       bioHud.classList.remove("is-visible");
       setNarrative("", "", "");
@@ -1831,8 +1912,10 @@ function updateGameplay(dt) {
       audio.setAtmosphere("quiet");
     }
 
-    stageProgressFill.style.width = `${88 + clamp(state.phaseTime / 15.5, 0, 1) * 12}%`;
-    updateThirdPersonCam(8.4, 4.6);
+    stageProgressFill.style.width = `${88 + clamp(state.phaseTime / 26.5, 0, 1) * 12}%`;
+    // Wide dramatic angle showing the entire mining machine, its bright floodlights, the vent & your tiny snail!
+    camPosTarget.set(state.pos.x * 0.55, state.pos.y + 6.8, state.pos.z + 13.2);
+    camLookTarget.set(VENT_POS.x, lerp(5.2, 3.2, descendT), VENT_POS.z);
   }
 }
 
