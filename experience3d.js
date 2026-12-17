@@ -67,8 +67,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x030814);
 scene.fog = new THREE.FogExp2(0x040a18, 0.021);
 
-const camera = new THREE.PerspectiveCamera(60, W / H, 0.1, 200);
-camera.position.set(0, 7.0, 26);
+const camera = new THREE.PerspectiveCamera(62, W / H, 0.1, 220);
+camera.position.set(0, 8.8, 28);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setSize(W, H, false);
@@ -229,6 +229,7 @@ const SHELTERS = [
 
 const shelterRockMat = new THREE.MeshStandardMaterial({ color: 0x1a283d, roughness: 0.84, metalness: 0.22, flatShading: true });
 const shelterRingMats = [];
+const shelterPillarMats = [];
 const shelterLights = [];
 
 SHELTERS.forEach((s) => {
@@ -286,15 +287,29 @@ SHELTERS.forEach((s) => {
   }
 
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(1.1, 2.3, 32).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x57c8e5, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.RingGeometry(1.1, 2.45, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x57c8e5, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
   );
   ring.position.set(pos.x, y + 0.18, pos.z);
   scene.add(ring);
   shelterRingMats.push(ring.material);
 
-  const sLight = new THREE.PointLight(0x57c8e5, 0.95, 8);
-  sLight.position.set(pos.x, y + 1.4, pos.z);
+  // Tall glowing cyan light beacon pillar so hiding spots are 100% unmistakable when hiding!
+  const pMat = new THREE.MeshBasicMaterial({
+    color: 0x57c8e5,
+    transparent: true,
+    opacity: 0.08,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.2, 8.5, 16, 1, true), pMat);
+  pillar.position.set(pos.x, y + 4.3, pos.z);
+  scene.add(pillar);
+  shelterPillarMats.push(pMat);
+
+  const sLight = new THREE.PointLight(0x57c8e5, 1.1, 9);
+  sLight.position.set(pos.x, y + 1.5, pos.z);
   scene.add(sLight);
   shelterLights.push(sLight);
 });
@@ -870,8 +885,7 @@ const state = {
   waterTemp: 4,
   heatShimmer: 0,
   plumeSurgeActive: false,
-  surgeAimX: 0,
-  surgeAimZ: 1,
+  surgeAimVec: new THREE.Vector3(0, -0.5, 1),
   surgeDone: false,
   tremorDone: false,
   ventPower: 1,
@@ -1012,15 +1026,11 @@ function startJourney() {
   heatShimmer.style.opacity = "0";
   hudTop.classList.add("is-visible");
   bioHud.classList.add("is-visible");
-  lifeFormPill.textContent = "JUVENILE • NO SCALES";
+  lifeFormPill.textContent = "JUVENILE";
 
-  setNarrative(
-    "2,400M DEEP • BASALT CANYON",
-    "Follow the bioluminescent light to the vent.",
-    "Crawl forward through the dark rocky walls toward the erupting hydrothermal chimney."
-  );
-  setPrompt("Drag (or WASD / ↑) to follow the glowing arrow", true);
-  updateBioHud("Juvenile Snail", "Exploring", 0.08, "Follow the bioluminescent arrow to the vent", "#7ee8ff");
+  setNarrative("2,400M DEEP", "Follow the glow to the vent.", "");
+  setPrompt("Move toward the glowing arrow", true);
+  updateBioHud("Juvenile", "Exploring", 0.08, "Crawl to the vent", "#7ee8ff");
   audio.setAtmosphere("default");
 }
 
@@ -1183,10 +1193,10 @@ function computeThermalState() {
   return { dVent, dSpot, temp };
 }
 
-function updateThirdPersonCam(backDist = 11.2, heightOffset = 6.5) {
-  // Zoomed-out 3rd-person POV so the vent, shifting feeding spot & all surrounding hiding spots are clearly visible!
-  camPosTarget.set(state.pos.x * 0.65, state.pos.y + heightOffset, state.pos.z + backDist);
-  camLookTarget.set(lerp(state.pos.x, VENT_POS.x, 0.28), state.pos.y + 0.9, lerp(state.pos.z - 4.2, VENT_POS.z, 0.28));
+function updateThirdPersonCam(backDist = 14.2, heightOffset = 8.6) {
+  // Wide zoomed-out 3rd-person POV so the vent, feeding spot & all 5 hiding spots are clearly visible!
+  camPosTarget.set(state.pos.x * 0.6, state.pos.y + heightOffset, state.pos.z + backDist);
+  camLookTarget.set(lerp(state.pos.x, VENT_POS.x, 0.3), state.pos.y + 0.8, lerp(state.pos.z - 4.0, VENT_POS.z, 0.3));
 }
 
 // --- MAIN UPDATE ---
@@ -1222,29 +1232,30 @@ function update(dt) {
   eruptionJet.scale.set(state.plumeSurgeActive ? 1.32 : 1.0, state.plumeSurgeActive ? 1.25 : 1.0, state.plumeSurgeActive ? 1.32 : 1.0);
   eruptionJet.rotation.z = 0; // Stays steady upright — no side-to-side swaying!
 
-  // Smoothly aim the surge flame toward the user at a readable, slightly slower pace
-  const toUserX = state.pos.x - VENT_POS.x;
-  const toUserZ = state.pos.z - VENT_POS.z;
-  const toUserLen = Math.max(0.001, Math.hypot(toUserX, toUserZ));
-  state.surgeAimX = lerp(state.surgeAimX, toUserX / toUserLen, Math.min(1, dt * 1.6));
-  state.surgeAimZ = lerp(state.surgeAimZ, toUserZ / toUserLen, Math.min(1, dt * 1.6));
+  // Smoothly aim the 3D surge flame DIRECTLY DOWNWARD at the player's actual 3D position on the seafloor!
+  const aimTarget = new THREE.Vector3(state.pos.x - VENT_POS.x, state.pos.y + 0.35 - 5.2, state.pos.z - VENT_POS.z).normalize();
+  state.surgeAimVec.lerp(aimTarget, Math.min(1, dt * 1.8)).normalize();
 
   for (const sp of plumeSprites) {
     sp.userData.age += dt;
     if (sp.userData.age >= sp.userData.maxAge) {
       sp.userData.age = 0;
-      sp.position.set(VENT_POS.x + (Math.random() - 0.5) * 0.8, 5.2, VENT_POS.z + (Math.random() - 0.5) * 0.8);
+      sp.position.set(VENT_POS.x + (Math.random() - 0.5) * 0.7, 5.2, VENT_POS.z + (Math.random() - 0.5) * 0.7);
     }
     const t = sp.userData.age / sp.userData.maxAge;
-    // During Plume Surge, fiery eruption aims steadily toward the user slightly slower so they can react!
-    const surgeSpeed = state.plumeSurgeActive ? (sp.userData.isHotCore ? 3.2 : 2.6) : 0;
-    const surgeX = state.surgeAimX * surgeSpeed;
-    const surgeZ = state.surgeAimZ * surgeSpeed;
-    sp.position.y += sp.userData.speedY * dt * (state.plumeSurgeActive ? 0.22 : 0.3 + 0.7 * state.ventPower);
-    sp.position.x += (sp.userData.driftX * (state.plumeSurgeActive ? 0.35 : 1) + surgeX) * dt;
-    sp.position.z += (sp.userData.driftZ * (state.plumeSurgeActive ? 0.35 : 1) + surgeZ) * dt;
-    sp.scale.setScalar(sp.userData.isHotCore ? lerp(1.5, 3.8, t) : lerp(1.6, 6.2, t));
-    sp.material.opacity = Math.sin(t * Math.PI) * (sp.userData.isHotCore ? 0.85 : 0.44) * state.ventPower;
+    if (state.plumeSurgeActive) {
+      // Flame aims straight DOWN at the player at a readable speed!
+      const surgeSpd = sp.userData.isHotCore ? 5.6 : 4.6;
+      sp.position.x += (state.surgeAimVec.x * surgeSpd + sp.userData.driftX * 0.25) * dt;
+      sp.position.y = Math.max(0.35, sp.position.y + state.surgeAimVec.y * surgeSpd * dt);
+      sp.position.z += (state.surgeAimVec.z * surgeSpd + sp.userData.driftZ * 0.25) * dt;
+    } else {
+      sp.position.y += sp.userData.speedY * dt * (0.3 + 0.7 * state.ventPower);
+      sp.position.x += sp.userData.driftX * dt;
+      sp.position.z += sp.userData.driftZ * dt;
+    }
+    sp.scale.setScalar(sp.userData.isHotCore ? lerp(1.6, 3.8, t) : lerp(1.6, 6.0, t));
+    sp.material.opacity = Math.sin(t * Math.PI) * (sp.userData.isHotCore ? 0.9 : 0.44) * state.ventPower;
   }
 
   // Boiling water bubbles right around the hot vent base & flanks!
@@ -1283,12 +1294,13 @@ function update(dt) {
     feedSpotLight.intensity = 3.2 * pulse;
   }
 
-  // Rock shelter glow (bright cyan when juvenile needs to hide!)
+  // Tall cyan light pillars & bright rings light up all 5 hiding spots unmistakably when juvenile must hide!
   const needHide = state.phase === "juvenile_feed" && state.activeChasers.length > 0;
-  const sPulse = 0.65 + 0.35 * Math.sin(state.totalTime * 6.5);
+  const sPulse = 0.65 + 0.35 * Math.sin(state.totalTime * 7.5);
   shelterRingMats.forEach((m, i) => {
-    m.opacity = needHide ? 0.78 * sPulse : state.phase === "juvenile_feed" ? 0.18 : 0.05;
-    shelterLights[i].intensity = needHide ? 3.8 * sPulse : 0.5;
+    m.opacity = needHide ? 0.92 * sPulse : state.phase === "juvenile_feed" ? 0.24 : 0.05;
+    shelterPillarMats[i].opacity = needHide ? 0.38 * sPulse : state.phase === "juvenile_feed" ? 0.08 : 0;
+    shelterLights[i].intensity = needHide ? 5.2 * sPulse : 0.7;
   });
 
   // Burst sparks
@@ -1381,17 +1393,14 @@ function spawnJuvenileWave(waveNum) {
 
   if (waveNum === 0) {
     addChaser(crab1, "crab", 11.5, state.pos.z + 1, 2.35);
-    setNarrative("PREDATOR 1 • VENT CRAB!", "It stalks slowly—watch for sudden lunges!", "Hide inside any glowing blue shelter!");
+    setNarrative("VENT CRAB", "Hide in a blue shelter!", "");
   } else if (waveNum === 1) {
     addChaser(venom1, "venom", -11.5, state.pos.z, 2.45);
-    setNarrative("PREDATOR 2 • VENOMOUS SNAIL!", "Scramble into a glowing blue hiding spot!", "Watch out for its sudden lunges!");
-  } else if (waveNum === 2) {
-    addChaser(crab1, "crab", 11.5, -6, 2.55);
-    setNarrative("PREDATOR 3 • PROWLING CRAB!", "Find the nearest hiding spot!", "Listen to your racing heartbeat!");
+    setNarrative("VENOMOUS SNAIL", "Hide in a blue shelter!", "");
   } else {
     addChaser(crab1, "crab", 11.5, -5, 2.4);
     addChaser(venom1, "venom", -11.5, -7, 2.4);
-    setNarrative("DOUBLE AMBUSH!", "Two predators close in from both sides!", "Duck into any glowing blue shelter now!");
+    setNarrative("DOUBLE AMBUSH", "Hide in a blue shelter!", "");
   }
   audio.playWarningPulse();
 }
@@ -1407,9 +1416,9 @@ function updateGameplay(dt) {
 
   // ========== 1) JUVENILE: CRAWL FROM FAR CANYON TO THE ERUPTING VENT ==========
   if (state.phase === "juvenile_find") {
-    moveSnail(dt, 3.4);
-    updateGuideUI(VENT_POS, "HYDROTHERMAL VENT", "#7ee8ff", true);
-    updateThirdPersonCam(10.6, 6.0);
+    moveSnail(dt, 3.6);
+    updateGuideUI(VENT_POS, "VENT", "#7ee8ff", true);
+    updateThirdPersonCam(13.2, 7.6);
     stageProgressFill.style.width = `${clamp((1 - (dVent - 6.5) / 21) * 10, 2, 10)}%`;
 
     if (dVent < 6.8) {
@@ -1418,23 +1427,18 @@ function updateGameplay(dt) {
       state.feedSpotFedTime = 0;
       audio.playSugarChime();
       audio.setAtmosphere("warm");
-      setNarrative(
-        "HYDROTHERMAL VENT REACHED",
-        "Feed on the glowing golden sulfur spot!",
-        "Each spot holds 10 seconds of sulfur before shifting—you can't feed while hiding under rocks."
-      );
-      setPrompt("Move into the small golden circle to absorb sulfur", true);
+      setNarrative("VENT REACHED", "Feed in the golden circle.", "");
+      setPrompt("Move into the golden circle", true);
     }
     return;
   }
 
-  // ========== 2) JUVENILE: 5s SHIFTING FEED SPOT + 4 FAST PREDATOR WAVES ==========
+  // ========== 2) JUVENILE: 50% LESS FEEDING + 3 PREDATOR WAVES ==========
   if (state.phase === "juvenile_feed") {
-    moveSnail(dt, state.activeChasers.length > 0 ? 3.45 : 2.95);
+    moveSnail(dt, state.activeChasers.length > 0 ? 3.55 : 3.0);
     state.heatShimmer = clamp((temp - 110) / 150, 0, 0.85);
 
-    // Trigger 4 escalating predator waves (20%, 42%, 64%, 84%)
-    const thresholds = [0.2, 0.42, 0.64, 0.84];
+    const thresholds = [0.22, 0.54, 0.82];
     if (state.activeChasers.length === 0 && state.juvWavesDone < thresholds.length && state.juvenileFeed >= thresholds[state.juvWavesDone]) {
       spawnJuvenileWave(state.juvWavesDone);
     }
@@ -1502,48 +1506,47 @@ function updateGameplay(dt) {
       }
 
       if (!state.isHidden) {
-        updateGuideUI(nearShelter, "HIDE UNDER ROCK!", "#57c8e5", true);
-        setPrompt("MOVE FAST under a glowing blue rock shelter!", true);
+        updateGuideUI(nearShelter, "HIDE HERE!", "#57c8e5", true);
+        setPrompt("Enter a blue light pillar!", true);
       } else {
         updateGuideUI(null, "", "#57c8e5", false);
-        updateBioHud("Hidden Under Rock", "NO FEEDING", state.juvenileFeed, "Safe from predators — leave shelter to feed again", "#57c8e5");
-        setPrompt("Safely hidden — wait for predators to pass", true);
+        updateBioHud("Hidden", "SAFE", state.juvenileFeed, "Wait for predator to pass", "#57c8e5");
+        setPrompt("Hidden — wait...", true);
       }
 
       if (allGone) {
         state.activeChasers.forEach((c) => (c.mesh.visible = false));
         state.activeChasers = [];
         state.juvWavesDone += 1;
-        setNarrative("COAST CLEAR", "Leave the rock and chase the golden spot!", "The feeding patch shifts every 5 seconds.");
+        setNarrative("SAFE", "Return to the golden circle.", "");
       }
     } else if (!state.isHidden && dSpot <= 2.35 && dVent >= 2.65) {
-      // Strictly CANNOT feed if hidden under rock!
       updateGuideUI(null, "", "#f5b95b", false);
       state.isFeeding = true;
       state.symbiosis = lerp(state.symbiosis, 0.96, dt * 2.8);
-      state.juvenileFeed = clamp(state.juvenileFeed + dt * 0.123, 0, 1);
+      state.juvenileFeed = clamp(state.juvenileFeed + dt * 0.246, 0, 1); // 50% less feeding needed!
       if (state.totalTime - state.lastChime > 1.45) {
         state.lastChime = state.totalTime;
         audio.playSugarChime();
       }
       const secsLeft = Math.max(1, Math.ceil(10 - state.feedSpotFedTime));
-      updateBioHud("Growth to Adulthood", `${Math.round(state.juvenileFeed * 100)}%`, state.juvenileFeed, `Feeding on H₂S → Sugar • ${secsLeft}s left in this spot`, "#f5b95b");
-      setPrompt(`Absorbing sulfur! ${secsLeft}s left before spot shifts`, true);
+      updateBioHud("Growth", `${Math.round(state.juvenileFeed * 100)}%`, state.juvenileFeed, `H₂S → Sugar • ${secsLeft}s left`, "#f5b95b");
+      setPrompt("Feeding...", true);
     } else {
-      updateGuideUI(state.feedSpotPos, "FEEDING SPOT", "#f5b95b", true);
+      updateGuideUI(state.feedSpotPos, "FEED", "#f5b95b", true);
       state.symbiosis = lerp(state.symbiosis, 0.15, dt * 2);
       updateBioHud(
-        "Growth to Adulthood",
-        state.isHidden ? "HIDING (NO FEED)" : dVent < 2.65 ? "TOO HOT (300°C!)" : "FIND SPOT",
+        "Growth",
+        state.isHidden ? "HIDING" : dVent < 2.65 ? "TOO HOT!" : "MOVE TO SPOT",
         state.juvenileFeed,
-        state.isHidden ? "Leave the rock shelter to absorb sulfur!" : "Follow the golden arrow to the shifting feeding patch",
+        state.isHidden ? "Leave shelter to feed" : "Enter golden circle",
         dVent < 2.65 ? "#f87171" : "#93acc8"
       );
-      setPrompt("Move into the small shifting golden circle", true);
+      setPrompt("Enter the golden circle", true);
     }
 
     stageProgressFill.style.width = `${10 + state.juvenileFeed * 24}%`;
-    updateThirdPersonCam(11.2, 6.5);
+    updateThirdPersonCam(14.2, 8.6);
 
     if (state.juvenileFeed >= 1 && state.activeChasers.length === 0) {
       state.phase = "grow_to_adult";
@@ -1679,7 +1682,7 @@ function updateGameplay(dt) {
     }
 
     stageProgressFill.style.width = `${34 + (state.adultStep / 6) * 16}%`;
-    updateThirdPersonCam(lerp(11.0, 9.2, state.shield), lerp(6.4, 5.2, state.shield));
+    updateThirdPersonCam(lerp(13.8, 11.4, state.shield), lerp(8.2, 6.8, state.shield));
     return;
   }
 
@@ -1758,39 +1761,39 @@ function updateGameplay(dt) {
     // Greed Risk/Reward (cannot feed while hiding under rock!)
     state.heatShimmer = clamp((tp - 80) / 145, 0, 0.95);
     if (state.isHidden) {
-      updateBioHud("Hidden Under Rock", "NO FEEDING", state.armorBlackness, "Leave the shelter to forge your black iron scales", "#57c8e5");
+      updateBioHud("Hidden", "NO FEED", state.armorBlackness, "Leave shelter to forge iron", "#57c8e5");
     } else if (tp > 215) {
       state.redFlash = Math.max(state.redFlash, 0.65);
       state.camShake = Math.max(state.camShake, 0.42);
       state.isFeeding = true;
-      state.armorBlackness = clamp(state.armorBlackness + dt * 0.135, 0, 1);
-      updateBioHud("SCALDING! (>220°C)", "BACK UP!", state.armorBlackness, "Half-cooked! Scramble back from the fiery chimney!", "#f87171");
+      state.armorBlackness = clamp(state.armorBlackness + dt * 0.27, 0, 1);
+      updateBioHud("SCALDING!", "BACK UP!", state.armorBlackness, "Too hot — move back!", "#f87171");
     } else if (tp > 90 && dv < 4.0) {
       state.isFeeding = true;
       state.symbiosis = lerp(state.symbiosis, 1, dt * 3);
-      state.armorBlackness = clamp(state.armorBlackness + dt * 0.115, 0, 1);
+      state.armorBlackness = clamp(state.armorBlackness + dt * 0.23, 0, 1);
       if (state.totalTime - state.lastChime > 0.95) {
         state.lastChime = state.totalTime;
         audio.playSugarChime();
       }
-      updateBioHud("GREEDY ZONE (2.5× SPEED)", `${Math.round(state.armorBlackness * 100)}% BLACK`, state.armorBlackness, "Close to the 300°C eruption — scales darkening fast!", "#fb923c");
+      updateBioHud("GREEDY ZONE", `${Math.round(state.armorBlackness * 100)}% BLACK`, state.armorBlackness, "2.5× speed — high heat!", "#fb923c");
     } else if (ds <= 2.35) {
       state.isFeeding = true;
       state.symbiosis = lerp(state.symbiosis, 0.92, dt * 2.2);
-      state.armorBlackness = clamp(state.armorBlackness + dt * 0.058, 0, 1);
+      state.armorBlackness = clamp(state.armorBlackness + dt * 0.116, 0, 1);
       if (state.totalTime - state.lastChime > 1.55) {
         state.lastChime = state.totalTime;
         audio.playSugarChime();
       }
-      updateBioHud("Iron-Sulfide Armour", `${Math.round(state.armorBlackness * 100)}% BLACK`, state.armorBlackness, "Safe feeding spot — crawl closer to risk 2.5× speed", "#f5b95b");
+      updateBioHud("Iron Armour", `${Math.round(state.armorBlackness * 100)}% BLACK`, state.armorBlackness, "Closer = faster, hotter", "#f5b95b");
     } else {
       state.symbiosis = lerp(state.symbiosis, 0.18, dt * 2);
-      updateBioHud("Iron-Sulfide Armour", "COLD WATER", state.armorBlackness, "Follow the arrow to the shifting golden feeding spot", "#93acc8");
+      updateBioHud("Iron Armour", "COLD", state.armorBlackness, "Enter golden circle", "#93acc8");
     }
 
-    lifeFormPill.textContent = state.armorBlackness > 0.85 ? "ADULT • BLACK IRON" : "FORGING IRON SCALES";
+    lifeFormPill.textContent = state.armorBlackness > 0.85 ? "BLACK IRON" : "FORGING IRON";
     stageProgressFill.style.width = `${50 + state.armorBlackness * 28}%`;
-    updateThirdPersonCam(11.2, 6.5);
+    updateThirdPersonCam(14.2, 8.6);
 
     if (state.armorBlackness >= 1 && !state.plumeSurgeActive && !state.chemPredActive) {
       state.phase = "reveal";
