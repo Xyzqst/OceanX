@@ -16,7 +16,7 @@
         <span class="spec-badge">680 × 1030</span>
       </div>
       <div class="presenter-actions">
-        <button type="button" id="restartTopBtn" class="icon-btn" title="Restart continuous journey">
+        <button type="button" id="restartTopBtn" class="icon-btn" title="Restart journey">
           Restart
         </button>
         <button type="button" id="soundToggle" class="icon-btn" aria-pressed="true" title="Toggle ambient audio">
@@ -40,75 +40,76 @@
       <!-- Minimal Top HUD -->
       <header class="hud-top" id="hudTop" aria-hidden="true">
         <div class="hud-meta">
-          <span>Indian Ocean • Hydrothermal Vent</span>
+          <span>Indian Ocean • 2,400 m</span>
           <span class="hud-sep">•</span>
-          <span>2,400 m</span>
-          <span class="hud-sep">•</span>
-          <span>0% Sun</span>
+          <span class="temp-readout" id="tempReadout">4°C</span>
         </div>
-        <div class="chapter-pill" id="lifeFormPill">LARVA</div>
+        <div class="chapter-pill" id="lifeFormPill">JUVENILE</div>
       </header>
 
-      <!-- Poetic Narrative Overlay (fades softly as one continuous story) -->
+      <!-- Poetic Narrative Overlay -->
       <section class="narrative-layer" aria-live="polite" aria-atomic="true">
         <p class="narrative-kicker" id="narrativeKicker"></p>
         <h2 class="narrative-line" id="narrativeLine"></h2>
         <p class="narrative-sub" id="narrativeSub"></p>
       </section>
 
-      <!-- Minimal Bioluminescent Symbiosis & Sulfur-Feeding Indicator -->
+      <!-- Subtle Bioluminescent Waypoint Arrow (guides to Vent / Shelter / New Fissure) -->
+      <div class="guide-arrow" id="guideArrow" aria-hidden="true">
+        <span class="guide-chevron" id="guideChevron">▲</span>
+        <span class="guide-label" id="guideLabel">FOLLOW THE GLOW</span>
+      </div>
+
+      <!-- Minimal Bioluminescent Symbiosis / Armour / Shield Indicator -->
       <div class="bio-hud" id="bioHud" aria-hidden="true">
         <div class="bio-card">
           <div class="bio-row">
             <span class="bio-dot" id="bioDot"></span>
             <span class="bio-title" id="bioTitle">Throat-Gland Symbiosis</span>
-            <span class="bio-state" id="bioState">Searching for Vent</span>
+            <span class="bio-state" id="bioState">Searching</span>
           </div>
           <div class="bio-bar-track">
             <div class="bio-bar-fill" id="bioBarFill"></div>
           </div>
-          <div class="bio-sub" id="bioSub">Follow the violet H₂S plume — absorb sulfur to nourish your bacteria</div>
+          <div class="bio-sub" id="bioSub">Follow the bioluminescent trail toward the hydrothermal vent</div>
         </div>
       </div>
 
       <!-- Gentle Interaction Prompt -->
       <div class="prompt-pill" id="promptPill" aria-hidden="true">
         <span class="prompt-dot"></span>
-        <span id="promptText">Drag (or WASD) to move gently</span>
+        <span id="promptText">Drag (or WASD) to crawl gently</span>
       </div>
 
-      <!-- Subtle Thermal / Danger Edge Vignette -->
+      <!-- Heat Shimmer & Red Danger Vignette -->
+      <div class="heat-shimmer" id="heatShimmer" aria-hidden="true"></div>
       <div class="danger-vignette" id="dangerVignette" aria-hidden="true"></div>
+
+      <!-- Big Obvious 3s Growth Animation Banner -->
+      <section class="growth-banner" id="growthBanner" aria-live="assertive">
+        <p class="growth-eyebrow" id="growthEyebrow">METAMORPHOSIS</p>
+        <h2 class="growth-title" id="growthTitle">ADULT SNAIL</h2>
+        <p class="growth-sub" id="growthSub"></p>
+      </section>
 
       <!-- Title Screen Overlay -->
       <section class="overlay-screen is-visible" id="titleScreen">
         <div class="title-content">
-          <p class="eyebrow">INDIAN OCEAN • 2,400 METERS DEEP</p>
+          <p class="eyebrow">INDIAN OCEAN • 2,400 METERS DEEP • 0% SUNLIGHT</p>
           <h1>In the Dark,<br />Together</h1>
           <p class="title-desc">
-            One unbroken 3D journey in 3rd-person: drift as a tiny larva, crawl to a hydrothermal vent to feed your throat-gland microbes on sulfur, grow living iron scales, and discover what armour cannot stop.
+            Begin as a fragile juvenile Scaly-foot Snail in the pitch-black abyss.
+            Survive predators, push your luck against 300°C hydrothermal plumes to forge living iron armour, and discover what even iron cannot stop.
           </p>
           <button type="button" id="startBtn" class="primary-btn">
-            <span>Descend into the Dark</span>
+            <span>Start</span>
             <span class="btn-arrow" aria-hidden="true">↓</span>
           </button>
-          <p class="touch-hint">Drag (or WASD / Arrows) to move • Hold (or Space) to fold iron scales</p>
+          <p class="touch-hint">Drag (or WASD / Arrows) to move • Hold (or Space) to fold scales as an adult</p>
         </div>
       </section>
 
-      <!-- Death / Retry Overlay (retries seamlessly from your current life phase) -->
-      <section class="overlay-screen death-screen" id="deathScreen">
-        <div class="death-content">
-          <p class="eyebrow warning-eyebrow" id="deathCauseTag">EXTREME DEEP SEA</p>
-          <h2 class="death-title" id="deathTitle">Lost to the Abyss</h2>
-          <p class="death-desc" id="deathDesc"></p>
-          <button type="button" id="retryBtn" class="primary-btn">
-            <span>Try Again</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- Ending / Real-World Conservation Overlay -->
+      <!-- Ending / Short & Meaningful Impact Overlay -->
       <section class="overlay-screen" id="endingScreen">
         <div class="ending-content">
           <p class="eyebrow warning-eyebrow">IUCN RED LIST • ENDANGERED (2019)</p>
@@ -117,21 +118,21 @@
 
           <div class="fact-stack">
             <article class="fact-card">
-              <h3>A Home the Size of a Few Football Fields</h3>
+              <h3>Born From Fire & Invisible Microbes</h3>
               <p>
-                This snail is real. It lives only at a handful of Indian Ocean hydrothermal vents—an entire global habitat covering just a few football fields.
+                With zero sunlight and no normal way to eat, its gills pull toxic sulfur (H₂S) and oxygen to bacteria inside its throat gland—turning poison into sugar, and locking vent iron into real metallic scales.
               </p>
             </article>
             <article class="fact-card">
-              <h3>Powered by Invisible Partners</h3>
+              <h3>A Home Only a Few Football Fields Wide</h3>
               <p>
-                With no sunlight and no normal way to eat, its gills absorb toxic sulfur (H₂S) and oxygen so bacteria in its throat gland can make sugars—part of a hidden dark-ocean microbial world that drives ~34% of carbon fixation in the Red Sea.
+                Every Scaly-foot Snail on Earth lives on a handful of Indian Ocean hydrothermal vents. In 2019, it became the first deep-sea animal declared Endangered—threatened by deep-sea mining.
               </p>
             </article>
             <article class="fact-card">
-              <h3>Endangered Before Most People Knew Its Name</h3>
+              <h3>Why the Dark Ocean Matters</h3>
               <p>
-                In 2019, it became the first deep-sea species declared Endangered due to deep-sea mining. Its iron armour stops crabs—but it cannot stop losing its vent.
+                Microbes working in the dark sustain entire hidden worlds—even driving ~34% of carbon fixation in the Red Sea. What lives out of sight still holds our ocean together.
               </p>
             </article>
           </div>
@@ -160,25 +161,25 @@
       <section>
         <h3>1. Esophageal (Throat) Gland Symbiosis</h3>
         <p>
-          Adult <em>Chrysomallon squamiferum</em> do not eat conventionally. Their gills absorb toxic hydrogen sulfide (H₂S) from vent fluid alongside oxygen (O₂) and dissolved CO₂ from cold seawater. An unusually large heart pumps these to an enlarged esophageal gland packed with sulfur-oxidizing Gammaproteobacteria, which use chemosynthesis (no sunlight) to produce organic sugars that nourish the snail.
+          Adult <em>Chrysomallon squamiferum</em> do not eat conventionally. Their gills absorb toxic hydrogen sulfide (H₂S) from vent fluid alongside oxygen (O₂) and dissolved CO₂ from cold seawater. An enlarged heart pumps these to an enlarged esophageal gland packed with sulfur-oxidizing Gammaproteobacteria, which use chemosynthesis to make sugars.
         </p>
       </section>
       <section>
-        <h3>2. Iron-Sulfide Scales & Detoxification</h3>
+        <h3>2. Real-Life Defense & Iron-Sulfide Scales</h3>
         <p>
-          It is the only known animal to incorporate iron sulfides (pyrite and greigite) into its shell and foot scales (sclerites). At iron-rich Indian Ocean vents, excess sulfur and iron mineralize the scales black and metallic—serving both as sulfur detoxification and living armour against vent crabs and venomous <em>Phymorhynchus</em> snails. At iron-poor vents, the same species stays chalky white.
+          Unlike most snails, it has no trapdoor (operculum). When attacked by vent crabs or venomous <em>Phymorhynchus</em> snails, it retracts its soft body and folds its heavily scale-armoured foot tightly over the shell opening. At iron-rich vents, excess sulfur and iron mineralize its pale organic scales into black pyrite and greigite armour.
         </p>
       </section>
       <section>
-        <h3>3. The Bigger Microbial World</h3>
+        <h3>3. Extreme Thermal Gradients & Unstable Vents</h3>
         <p>
-          Microbes working in the dark are not limited to vent snails: in the North Atlantic Moytirra vent plume, free-living SUP05 sulfur-oxidizing bacteria stay active over 1 km from the vent before switching on dormancy genes as fuel fades. In the Red Sea, dark non-photosynthetic bacterial carbon fixation accounts for ~34% of total DIC fixation.
+          Near a black smoker, water jumps from ~4–15°C to over 300°C within centimeters. Vent plumes surge with deep currents and fragile mineral chimneys can collapse—forcing vent animals to live right on the razor's edge.
         </p>
       </section>
       <section>
-        <h3>4. Why Conservation Matters</h3>
+        <h3>4. Conservation & Global Dark Microbes</h3>
         <p>
-          In 2019, <em>Chrysomallon squamiferum</em> became the first deep-sea animal officially listed as Endangered on the IUCN Red List due to exploratory seafloor sulfide mining licenses covering its tiny Indian Ocean vent habitats.
+          In 2019, <em>Chrysomallon squamiferum</em> became the first deep-sea species listed as Endangered on the IUCN Red List due to deep-sea mining. Across the global dark ocean, microbes like Moytirra SUP05 plume bacteria and Red Sea dark carbon-fixers (~34% of total DIC fixation) quietly cycle nutrients without sunlight.
         </p>
       </section>
     </div>

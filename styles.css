@@ -535,8 +535,131 @@ body {
   pointer-events: none;
   z-index: 9;
   opacity: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(248, 113, 113, 0) 48%, rgba(220, 48, 48, 0.52) 100%);
+  background: radial-gradient(circle at 50% 50%, rgba(248, 113, 113, 0) 42%, rgba(220, 38, 38, 0.65) 100%);
+  transition: opacity 0.16s ease;
+}
+
+/* Live Water Temperature Readout */
+.temp-readout {
+  font-weight: 700;
+  color: #7ee8ff;
+  transition: color 0.25s ease;
+}
+
+/* Bioluminescent Directional Guide Arrow */
+.guide-arrow {
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.guide-arrow.is-visible {
+  opacity: 1;
+}
+
+.guide-chevron {
+  font-size: 22px;
+  color: #7ee8ff;
+  text-shadow: 0 0 16px rgba(126, 232, 255, 0.9);
+  display: inline-block;
+  transition: transform 0.12s linear, color 0.25s ease;
+}
+
+.guide-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(6, 14, 28, 0.72);
+  border: 1px solid rgba(126, 232, 255, 0.4);
+  color: #e6f6ff;
+  white-space: nowrap;
+}
+
+/* Thermal Heat-Shimmer Overlay (intensifies near >120°C plume!) */
+.heat-shimmer {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 55%, rgba(255, 130, 45, 0.06) 20%, rgba(255, 85, 30, 0.28) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 175, 95, 0.06) 0px,
+      rgba(255, 175, 95, 0) 6px,
+      rgba(255, 120, 45, 0.05) 12px
+    );
+  animation: heatWave 0.7s ease-in-out infinite alternate;
   transition: opacity 0.2s ease;
+}
+
+@keyframes heatWave {
+  0% { transform: translateY(0) scaleX(1); }
+  50% { transform: translateY(-3px) scaleX(1.012); }
+  100% { transform: translateY(2px) scaleX(0.992); }
+}
+
+/* Big Obvious Growth / Evolution Transition Banner (2.5-3s animation) */
+.growth-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 10%;
+  opacity: 0;
+  transform: scale(0.92);
+  background: radial-gradient(circle at 50% 50%, rgba(245, 185, 91, 0.22) 0%, rgba(4, 8, 16, 0.52) 72%);
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.growth-banner.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.growth-eyebrow {
+  font-size: clamp(11px, 1.7vh, 13px);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 10px;
+  text-shadow: 0 0 18px rgba(245, 185, 91, 0.8);
+}
+
+.growth-title {
+  font-size: clamp(32px, 5.8vh, 52px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: 0 0 34px rgba(245, 185, 91, 0.65), 0 4px 20px rgba(0, 0, 0, 0.9);
+  margin-bottom: 12px;
+}
+
+.growth-sub {
+  font-size: clamp(13px, 2vh, 16px);
+  line-height: 1.5;
+  color: #edf5ff;
+  max-width: 88%;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
 }
 
 /* Death / Retry Overlay */

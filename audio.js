@@ -9,6 +9,8 @@ class AbyssAudio {
     this.master = null;
     this.droneGain = null;
     this.droneFilter = null;
+    this.ventGain = null;
+    this.ventFilter = null;
     this.enabled = true;
     this.initialized = false;
   }
@@ -25,7 +27,7 @@ class AbyssAudio {
 
     this.ctx = new AudioCtx();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.enabled ? 0.55 : 0;
+    this.master.gain.value = this.enabled ? 0.85 : 0;
     this.master.connect(this.ctx.destination);
 
     // Abyssal low-frequency ocean drone
@@ -74,13 +76,31 @@ class AbyssAudio {
     osc2.start();
     noiseSrc.start();
 
+    // Continuous Hydrothermal Vent Boiling / Rumble Layer (faint from afar, loud up close!)
+    const ventSrc = this.ctx.createBufferSource();
+    ventSrc.buffer = noiseBuf;
+    ventSrc.loop = true;
+
+    this.ventFilter = this.ctx.createBiquadFilter();
+    this.ventFilter.type = "bandpass";
+    this.ventFilter.frequency.value = 180;
+    this.ventFilter.Q.value = 0.8;
+
+    this.ventGain = this.ctx.createGain();
+    this.ventGain.gain.value = 0.02;
+
+    ventSrc.connect(this.ventFilter);
+    this.ventFilter.connect(this.ventGain);
+    this.ventGain.connect(this.master);
+    ventSrc.start();
+
     this.initialized = true;
   }
 
   setEnabled(flag) {
     this.enabled = flag;
     if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(flag ? 0.55 : 0, this.ctx.currentTime, 0.12);
+      this.master.gain.setTargetAtTime(flag ? 0.85 : 0, this.ctx.currentTime, 0.12);
     }
   }
 
@@ -102,25 +122,43 @@ class AbyssAudio {
     }
   }
 
-  playHeartbeat(strength = 0.6) {
+  playHeartbeat(strength = 0.7) {
     if (!this.initialized || !this.enabled) return;
     const now = this.ctx.currentTime;
-    const beat = (offset, freq, vol) => {
+    // Layered low-mid "lub-DUB" so it is unmistakably audible on laptop, phone & kiosk speakers!
+    const beat = (offset, startFreq, endFreq, vol) => {
       const osc = this.ctx.createOscillator();
+      const bodyOsc = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
       const gain = this.ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(28, now + offset + 0.16);
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(startFreq, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + offset + 0.16);
+
+      bodyOsc.type = "sine";
+      bodyOsc.frequency.setValueAtTime(startFreq * 1.5, now + offset);
+      bodyOsc.frequency.exponentialRampToValueAtTime(endFreq * 1.25, now + offset + 0.13);
+
+      filter.type = "lowpass";
+      filter.frequency.value = 280;
+
       gain.gain.setValueAtTime(0.0001, now + offset);
-      gain.gain.linearRampToValueAtTime(vol * strength, now + offset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.22);
-      osc.connect(gain);
+      gain.gain.linearRampToValueAtTime(vol * strength, now + offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.24);
+
+      osc.connect(filter);
+      bodyOsc.connect(filter);
+      filter.connect(gain);
       gain.connect(this.master);
+
       osc.start(now + offset);
-      osc.stop(now + offset + 0.24);
+      bodyOsc.start(now + offset);
+      osc.stop(now + offset + 0.26);
+      bodyOsc.stop(now + offset + 0.26);
     };
-    beat(0, 66, 0.26);
-    beat(0.19, 54, 0.17);
+    beat(0, 125, 48, 0.72);
+    beat(0.18, 102, 42, 0.54);
   }
 
   playSugarChime() {
@@ -158,6 +196,38 @@ class AbyssAudio {
       osc.start(now);
       osc.stop(now + 0.45);
     });
+  }
+
+  setVentProximity(prox) {
+    // prox: 0 (far away in dark) -> 1 (right beside the erupting 300°C chimney)
+    if (!this.initialized || !this.ventGain || !this.ventFilter) return;
+    const p = Math.max(0, Math.min(1, prox));
+    const now = this.ctx.currentTime;
+    this.ventGain.gain.setTargetAtTime(0.018 + p * p * 0.42, now, 0.2);
+    this.ventFilter.frequency.setTargetAtTime(140 + p * 380, now, 0.2);
+  }
+
+  playLungeSfx() {
+    if (!this.initialized || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    // Dramatic low-to-mid predator lunge rush + sharp snap
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const filter = this.ctx.createBiquadFilter();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.34);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(900, now);
+    filter.frequency.exponentialRampToValueAtTime(180, now + 0.34);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.32, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.38);
   }
 
   playWarningPulse() {
